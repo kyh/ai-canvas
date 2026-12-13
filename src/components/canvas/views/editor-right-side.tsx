@@ -7,7 +7,13 @@ import LayerController from "../controls/layer-controller";
 import CanvasController from "../controls/canvas-controller";
 import { useEditorStore } from "../use-editor";
 
-const EditorRightSide = ({ className }: { className?: string }) => {
+const EditorRightSide = ({
+  className,
+  mount,
+}: {
+  className?: string;
+  mount: (node: HTMLDivElement | null) => void;
+}) => {
   // Select separately to avoid creating new array references
   const selectedIds = useEditorStore((state) => state.selectedIds);
   const blocksById = useEditorStore((state) => state.blocksById);
@@ -28,6 +34,7 @@ const EditorRightSide = ({ className }: { className?: string }) => {
       )}
     >
       <ScrollArea>
+        <div ref={mount} className="px-3 pt-3" />
         {activeBlock && blockType ? (
           <>
             <LayoutController blockId={activeBlock.id} />

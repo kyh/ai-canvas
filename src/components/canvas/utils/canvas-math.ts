@@ -51,3 +51,37 @@ export const centerBlockInViewport = (context: ViewportContext, width: number, h
     y: Math.round(canvasY - height / 2),
   };
 };
+
+export const calculateDrawBounds = (points: number[]) => {
+  const xs: number[] = [];
+  const ys: number[] = [];
+
+  for (let i = 0; i < points.length; i += 2) {
+    xs.push(points[i]);
+    ys.push(points[i + 1]);
+  }
+
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+
+  return {
+    height: Math.max(1, maxY - minY),
+    maxX,
+    maxY,
+    minX,
+    minY,
+    width: Math.max(1, maxX - minX),
+  };
+};
+
+export const zoomAroundPoint = (
+  position: { x: number; y: number },
+  pivot: { x: number; y: number },
+  previous: number,
+  next: number,
+) => ({
+  x: pivot.x - ((pivot.x - position.x) * next) / previous,
+  y: pivot.y - ((pivot.y - position.y) * next) / previous,
+});

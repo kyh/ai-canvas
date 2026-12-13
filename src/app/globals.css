@@ -179,3 +179,94 @@ select {
     scrollbar-color: color-mix(in oklab, var(--foreground) 25%, transparent) transparent;
   }
 }
+
+:root {
+  --agent-ink: #8052ca;
+}
+.dark {
+  --agent-ink: color-mix(in srgb, #8052ca 40%, white);
+}
+.agent-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid color-mix(in srgb, var(--agent-ink) 20%, var(--border));
+  background: linear-gradient(
+    108deg,
+    color-mix(in srgb, var(--agent-ink) 7%, var(--background)),
+    var(--background) 72%
+  );
+  box-shadow:
+    0 2px 4px #10182806,
+    0 5px 18px #10182805;
+  border-radius: 15px;
+  font-size: 12px;
+  min-width: 0;
+}
+.agent-strip strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--agent-ink);
+  padding-inline: 6px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.agent-strip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--background);
+  font-weight: 500;
+  transition: background 0.16s;
+  cursor: pointer;
+}
+.agent-strip button:hover {
+  color: var(--agent-ink);
+  background: var(--muted);
+}
+.agent-strip button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.agent-answer {
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--muted);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 22dvh;
+  overflow-wrap: anywhere;
+}
+
+.agent-strip {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.agent-strip button:disabled {
+  cursor: default;
+}
+.agent-strip strong svg {
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .agent-strip {
+    padding: 4px;
+    gap: 4px;
+  }
+  .agent-strip button {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  .agent-strip strong {
+    padding: 0 3px;
+  }
+}

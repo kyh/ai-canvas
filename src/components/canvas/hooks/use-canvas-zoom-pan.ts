@@ -1,3 +1,5 @@
+import { zoomAroundPoint } from "../utils/canvas-math";
+import { MIN_ZOOM, MAX_ZOOM } from "@/lib/workspace-action";
 import * as React from "react";
 import type Konva from "konva";
 import type { KonvaEventObject } from "konva/lib/Node";
@@ -16,9 +18,6 @@ interface UseCanvasZoomPanArgs {
   setStageZoom: (zoom: number) => void;
   setStagePosition: (position: { x: number; y: number }) => void;
 }
-
-const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 5;
 
 export const useCanvasZoomPan = ({
   stageRef,
@@ -48,14 +47,7 @@ export const useCanvasZoomPan = ({
           }
           return { x: containerSize.width / 2, y: containerSize.height / 2 };
         })();
-      const mousePointTo = {
-        x: (pivotPoint.x - position.x) / oldZoom,
-        y: (pivotPoint.y - position.y) / oldZoom,
-      };
-      const newPosition = {
-        x: pivotPoint.x - mousePointTo.x * clamped,
-        y: pivotPoint.y - mousePointTo.y * clamped,
-      };
+      const newPosition = zoomAroundPoint(position, pivotPoint, oldZoom, clamped);
       setStageZoom(clamped);
       setStagePosition(newPosition);
     },

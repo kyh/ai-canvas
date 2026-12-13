@@ -6,6 +6,10 @@
 
 Forkable Next.js template featuring an AI design canvas — generate, edit, and compose on an infinite canvas in natural language. Build your own Canva, Figma, or tldraw alternative. Built on [eve](https://eve.dev), Vercel's agent framework.
 
+## Try it in the workspace
+
+The inspector suggests actions tailored to the selected layer, such as **Refine wording** for text. Select one or more layers to reveal **Center** and **Restyle**. Review the suggested instructions and send them to edit the selected objects. Use the undo button beside the suggestions to step back through edits.
+
 ## Features
 
 **Canvas**
@@ -22,9 +26,9 @@ Forkable Next.js template featuring an AI design canvas — generate, edit, and 
 
 **AI**
 
-- One agent, five tools: generate text, frames, and AI images (gpt-image-1), or build/update live interactive HTML blocks — no router hop
+- Generation tools include generate text, frames, and AI images (gpt-image-1), or build/update live interactive HTML blocks — no router hop
 - Visual context awareness — each request ships a PNG snapshot of the canvas (or the selection) plus a structured JSON context (canvas size, selection bounds, selected blocks)
-- Loading placeholder for HTML builds — a spinner block appears the moment the agent starts writing markup and is swapped for the finished block
+- Progress and cancellation in the toolbar keep temporary activity out of layer history.
 - Bring your own key — visitors add their own [Vercel AI Gateway key](https://vercel.com/docs/ai-gateway) (stored in the browser) and the agent runs on it per session
 
 ## Quick Start
@@ -72,7 +76,7 @@ src/lib/canvas-context.ts       # per-turn client context (canvas size, selectio
 src/components/canvas/views/editor-bottom-toolbar.tsx  # useEveAgent bridge
 ```
 
-The streaming contract: the toolbar sends each prompt with a PNG snapshot (AI SDK `UserContent` file part) and a JSON `clientContext`; every tool returns the fully-formed block, which the toolbar receives as an `action.result` stream event, zod-parses against `assistant-schemas.ts`, and applies to the zustand store. HTML builds additionally hook `actions.requested` to drop a spinner placeholder before the tool result lands.
+Each turn includes the current workspace in `clientContext`. Eve 1.x sends `call.requested` and `call.settled` separately. The adapter in `src/lib/tool-stream.ts` matches them by call ID. The client validates completed outputs with Zod before updating app state. The new workspace commands (`edit_canvas`) share schemas in `src/lib/workspace-action.ts`.
 
 ## Project Structure
 
