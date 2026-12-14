@@ -461,7 +461,7 @@ const EditorBottomToolbar = ({ inspector }: { inspector: HTMLDivElement | null }
       {inspector &&
         createPortal(
           <Button
-            className="h-9 w-full justify-start gap-2 rounded-xl bg-[color-mix(in_srgb,var(--agent-ink)_8%,var(--background))] text-[var(--agent-ink)] hover:text-[var(--agent-ink)]"
+            className="h-9 w-full justify-start gap-2 rounded-xl bg-agent-soft text-agent hover:bg-agent/15 hover:text-agent"
             title={prompt}
             variant="ghost"
             disabled={isLoading}
@@ -476,7 +476,7 @@ const EditorBottomToolbar = ({ inspector }: { inspector: HTMLDivElement | null }
           inspector,
         )}
       <div className="fixed max-w-[calc(100vw-16px)] bottom-3 left-1/2 z-50 -translate-x-1/2">
-        <div className="border border-border/50 supports-backdrop-filter:bg-background/80 bg-background/95 backdrop-blur shadow-xl rounded-[1.25rem]">
+        <div className="border border-border supports-backdrop-filter:bg-background/80 bg-background/95 backdrop-blur shadow-xl rounded-2xl">
           <Tabs
             value={toolbarMode}
             onValueChange={(value) => setToolbarMode(value === "design" ? "design" : "ai")}
@@ -654,12 +654,13 @@ const EditorBottomToolbar = ({ inspector }: { inspector: HTMLDivElement | null }
                     rows={1}
                     className={cn(
                       "min-h-[24px] max-h-[120px] text-foreground overflow-y-auto p-2",
-                      "placeholder:text-muted-foreground/50",
+                      "placeholder:text-muted-foreground",
                     )}
                   />
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
-                      variant="secondary"
+                      variant="default"
+                      className="bg-agent text-background hover:bg-agent/90"
                       type="submit"
                       onClick={handleSubmit}
                       disabled={isLoading || !input.trim()}
