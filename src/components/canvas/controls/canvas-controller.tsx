@@ -17,7 +17,7 @@ const CanvasController = ({ className }: { className?: string }) => {
 
   return (
     <ControllerBox title="Canvas" className={className}>
-      <ControllerRow label="Size" contentClassName="gap-3">
+      <ControllerRow label="Size" labelClassName="min-w-9" contentClassName="gap-2">
         <NumberInput
           leftChild={<span className="text-xs text-muted-foreground">W</span>}
           value={size.width}

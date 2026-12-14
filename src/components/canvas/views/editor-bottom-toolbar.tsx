@@ -1,4 +1,5 @@
 "use client";
+import { ToolActivity } from "./tool-activity";
 import { actionSchema } from "@/lib/workspace-action";
 import { createToolStream } from "@/lib/tool-stream";
 
@@ -11,10 +12,11 @@ import {
   Loader2,
   MousePointer2 as CursorArrowIcon,
   Pencil,
-  PenTool,
   Redo,
-  Send,
   Square,
+  ArrowUp,
+  KeyIcon,
+  XIcon,
   Sparkles,
   Undo,
 } from "lucide-react";
@@ -27,7 +29,6 @@ import { cn } from "cn";
 import { generatedBlockPayloadSchema, updateHtmlBlockPayloadSchema } from "@/lib/assistant-schemas";
 import { buildCanvasContext } from "@/lib/canvas-context";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import CustomTooltip from "@/components/ui/tooltip";
 import { selectOrderedBlocks, useEditorStore } from "../use-editor";
 import { useTheme } from "next-themes";
@@ -177,30 +178,6 @@ const inspectorPrompts = {
   ],
 } satisfies Record<string, [string, string]>;
 
-const CanvasAnswer = ({ last }: { last: import("eve/react").EveMessage | undefined }) => {
-  const [dismissed, setDismissed] = React.useState("");
-
-  const answer =
-    last?.role === "assistant" && last.id !== dismissed
-      ? last.parts.map((part) => (part.type === "text" ? part.text : "")).join("")
-      : "";
-  return (
-    answer &&
-    last && (
-      <output className="agent-answer mb-2 block max-w-sm shadow-sm">
-        <button
-          className="float-right ml-2"
-          type="button"
-          onClick={() => setDismissed(last.id)}
-          aria-label="Dismiss answer"
-        >
-          ×
-        </button>
-        {answer}
-      </output>
-    )
-  );
-};
 const CanvasActions = ({
   count,
   onPrompt,
@@ -273,7 +250,8 @@ const EditorBottomToolbar = ({ inspector }: { inspector: HTMLDivElement | null }
     return state.blocksById[state.selectedIds[0]]?.type ?? "canvas";
   });
   const [suggestion, prompt] = inspectorPrompts[selectedKind];
-  const [toolbarMode, setToolbarMode] = React.useState<"design" | "ai">("ai");
+  const [activityOpen, setActivityOpen] = React.useState(false);
+  const promptRef = React.useRef<HTMLTextAreaElement>(null);
   const imageInputRef = React.useRef<HTMLInputElement>(null);
   const [mode, setMode] = useEditorStore(useShallow((state) => [state.canvas.mode, state.setMode]));
   const setPendingImageData = useEditorStore((state) => state.setPendingImageData);
@@ -420,41 +398,22 @@ const EditorBottomToolbar = ({ inspector }: { inspector: HTMLDivElement | null }
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSubmit(e);
     }
   };
 
-  const handleTextareaFocus = () => {
-    if (needsKey) {
-      setShowApiKeyModal(true);
-    }
-  };
-
-  // Handle keyboard shortcuts
   React.useEffect(() => {
-    const handleToolbarModeHotkey = (event: KeyboardEvent) => {
-      const { target } = event;
-      const isInInput =
-        target instanceof HTMLElement &&
-        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-
-      // Handle Shift+Tab to toggle between design and AI mode
-      if (event.key === "Tab" && event.shiftKey) {
-        if (isInInput) {
-          return;
-        }
+    const toggleTools = (event: KeyboardEvent) => {
+      if (event.key === "Tab" && event.shiftKey && event.target === document.body) {
         event.preventDefault();
-        setToolbarMode((prev) => (prev === "design" ? "ai" : "design"));
+        setActivityOpen((visible) => !visible);
       }
     };
-
-    window.addEventListener("keydown", handleToolbarModeHotkey);
-    return () => {
-      window.removeEventListener("keydown", handleToolbarModeHotkey);
-    };
-  }, [setToolbarMode]);
+    window.addEventListener("keydown", toggleTools);
+    return () => window.removeEventListener("keydown", toggleTools);
+  }, []);
 
   return (
     <>
@@ -466,7 +425,7 @@ const EditorBottomToolbar = ({ inspector }: { inspector: HTMLDivElement | null }
             variant="ghost"
             disabled={isLoading}
             onClick={() => {
-              setToolbarMode("ai");
+              setActivityOpen(true);
               setInput(prompt);
             }}
           >
@@ -475,231 +434,258 @@ const EditorBottomToolbar = ({ inspector }: { inspector: HTMLDivElement | null }
           </Button>,
           inspector,
         )}
-      <div className="fixed max-w-[calc(100vw-16px)] bottom-3 left-1/2 z-50 -translate-x-1/2">
-        <div className="border border-border supports-backdrop-filter:bg-background/80 bg-background/95 backdrop-blur shadow-xl rounded-2xl">
-          <Tabs
-            value={toolbarMode}
-            onValueChange={(value) => setToolbarMode(value === "design" ? "design" : "ai")}
-          >
-            <div className="flex gap-2 p-2 items-center">
-              <TabsContent value="design" className="mt-0">
-                <div className="flex gap-1 overflow-x-auto">
-                  <CustomTooltip content="Select" hotkey="V">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setMode("select")}
-                      className={cn(mode === "select" && "bg-muted")}
-                    >
-                      <CursorArrowIcon />
-                    </Button>
-                  </CustomTooltip>
-                  <CustomTooltip content="Move" hotkey="Space">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setMode("move")}
-                      className={cn(mode === "move" && "bg-muted")}
-                    >
-                      <HandIcon />
-                    </Button>
-                  </CustomTooltip>
-                  <CustomTooltip content="Add Text" hotkey="T">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setMode("text")}
-                      className={cn(mode === "text" && "bg-muted")}
-                    >
-                      <BlockIcon type="text" />
-                    </Button>
-                  </CustomTooltip>
-                  <CustomTooltip content="Add Image">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        if (imageInputRef.current) {
-                          imageInputRef.current.click();
-                        }
-                      }}
-                      className={cn(mode === "image" && "bg-muted")}
-                    >
-                      <BlockIcon type="image" />
-                    </Button>
-                  </CustomTooltip>
-                  <CustomTooltip content="Add Frame" hotkey="F">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setMode("frame")}
-                      className={cn(mode === "frame" && "bg-muted")}
-                    >
-                      <BlockIcon type="frame" />
-                    </Button>
-                  </CustomTooltip>
-                  <CustomTooltip content="Add Arrow" hotkey="A">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setMode("arrow")}
-                      className={cn(mode === "arrow" && "bg-muted")}
-                    >
-                      <BlockIcon type="arrow" />
-                    </Button>
-                  </CustomTooltip>
-                  <CustomTooltip content="Draw" hotkey="D">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setMode("draw")}
-                      className={cn(mode === "draw" && "bg-muted")}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  </CustomTooltip>
-                  <Separator orientation="vertical" className="h-7! my-auto" />
-                  <CustomTooltip content="Undo" hotkey="⌘Z">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={handleUndo}
-                      disabled={undoCount === 0}
-                    >
-                      <Undo />
-                    </Button>
-                  </CustomTooltip>
-                  <CustomTooltip content="Redo" hotkey="⌘⇧Z">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={handleRedo}
-                      disabled={redoCount === 0}
-                    >
-                      <Redo />
-                    </Button>
-                  </CustomTooltip>
-                  <Separator orientation="vertical" className="h-7! my-auto" />
-                  <DropdownMenu>
-                    <CustomTooltip content="Export">
-                      <DropdownMenuTrigger
-                        render={
-                          <Button size="icon" variant="ghost">
-                            <Download className="h-4 w-4" />
-                          </Button>
-                        }
-                      />
-                    </CustomTooltip>
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem
-                        onClick={() => {
-                          void downloadImage();
-                        }}
-                      >
-                        <ImageDown className="mr-2 h-4 w-4" />
-                        Export as image
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          void copyCanvasJson();
-                        }}
-                      >
-                        <ClipboardCopy className="mr-2 h-4 w-4" />
-                        Copy as JSON
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="ai" className="mt-0 min-w-0">
-                <CanvasAnswer last={agent.messages.at(-1)} />
-                <CanvasActions
-                  count={selectedCount}
-                  onPrompt={setInput}
-                  onUndo={handleUndo}
-                  hasUndo={undoCount > 0}
-                  busy={isLoading}
-                  onStop={() => {
-                    turn.finish();
-                    if (status === "idle") {
-                      return;
-                    }
-                    void agent.cancel().catch(() => toast.error("Unable to stop this request."));
-                  }}
-                />
-                {showKeyNotice && (
-                  <div className="mb-2 max-w-[360px] rounded-md border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-                    The assistant needs a Vercel AI Gateway key —{" "}
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={() => setShowApiKeyModal(true)}
-                    >
-                      add yours
-                    </button>{" "}
-                    or set <code className="font-mono">AI_GATEWAY_API_KEY</code> on the server.
-                  </div>
-                )}
-                <InputGroup className="min-w-[min(300px,60vw)] pr-1">
-                  <InputGroupTextarea
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    onFocus={handleTextareaFocus}
-                    placeholder={
-                      selectedCount ? "Edit selected layers…" : "Create or change anything…"
-                    }
-                    disabled={isLoading}
-                    rows={1}
-                    className={cn(
-                      "min-h-[24px] max-h-[120px] text-foreground overflow-y-auto p-2",
-                      "placeholder:text-muted-foreground",
-                    )}
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton
-                      variant="default"
-                      className="bg-agent text-background hover:bg-agent/90"
-                      type="submit"
-                      onClick={handleSubmit}
-                      disabled={isLoading || !input.trim()}
-                      aria-label="Run canvas edit"
-                    >
-                      {isLoading ? <Loader2 className="animate-spin" /> : <Send />}
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                </InputGroup>
-              </TabsContent>
-              <TabsList>
-                <CustomTooltip content="AI Mode">
-                  <TabsTrigger
-                    value="ai"
-                    aria-label="AI tools"
-                    className={cn(
-                      toolbarMode === "ai" &&
-                        "bg-background shadow-sm dark:text-foreground dark:border-input dark:bg-input/30",
-                    )}
-                  >
-                    <Sparkles className="h-3 w-3" />
-                  </TabsTrigger>
-                </CustomTooltip>
-                <CustomTooltip content="Design Mode">
-                  <TabsTrigger
-                    value="design"
-                    aria-label="Design tools"
-                    className={cn(
-                      toolbarMode === "design" &&
-                        "bg-background shadow-sm dark:text-foreground dark:border-input dark:bg-input/30",
-                    )}
-                  >
-                    <PenTool className="h-3 w-3" />
-                  </TabsTrigger>
-                </CustomTooltip>
-              </TabsList>
+      <div
+        className={cn(
+          "fixed bottom-4 left-1/2 z-30 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-2xl border bg-background shadow-lg shadow-black/10",
+          activityOpen ? "w-xl" : "w-max max-sm:w-full",
+        )}
+      >
+        {activityOpen && (
+          <div className="max-h-[42dvh] overflow-y-auto">
+            <div className="flex items-center gap-2 border-b px-3 py-2">
+              <Sparkles className="size-4 text-muted-foreground" />
+              <h2 className="text-sm font-medium">Assistant</h2>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="ml-auto"
+                aria-label="Close assistant"
+                onClick={() => setActivityOpen(false)}
+              >
+                <XIcon />
+              </Button>
             </div>
-          </Tabs>
+            <CanvasActions
+              count={selectedCount}
+              onPrompt={(value) => {
+                setInput(value);
+                promptRef.current?.focus();
+              }}
+              onUndo={handleUndo}
+              hasUndo={undoCount > 0}
+              busy={isLoading}
+              onStop={() => {
+                turn.finish();
+                if (status === "idle") {
+                  return;
+                }
+                void agent.cancel().catch(() => toast.error("Unable to stop this request."));
+              }}
+            />
+            <ToolActivity messages={agent.messages} loading={isLoading} />
+          </div>
+        )}
+        <div
+          className={cn(
+            "grid grid-cols-5 items-center justify-items-center gap-1 p-1.5 sm:flex sm:justify-center",
+            activityOpen && "border-b",
+          )}
+        >
+          <Button
+            size="sm"
+            variant={activityOpen ? "secondary" : "default"}
+            aria-label="Ask AI"
+            aria-expanded={activityOpen}
+            className="col-span-5 max-sm:w-full"
+            onClick={() => setActivityOpen(!activityOpen)}
+          >
+            {isLoading ? <Loader2 className="animate-spin" /> : <Sparkles />} Ask AI
+          </Button>
+          <Separator orientation="vertical" className="hidden h-7! sm:block" />
+          <CustomTooltip content="Select" hotkey="V">
+            <Button
+              aria-label="Select"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMode("select")}
+              aria-pressed={mode === "select"}
+              className="aria-pressed:bg-muted"
+            >
+              <CursorArrowIcon />
+            </Button>
+          </CustomTooltip>
+          <CustomTooltip content="Move" hotkey="Space">
+            <Button
+              aria-label="Move"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMode("move")}
+              aria-pressed={mode === "move"}
+              className="aria-pressed:bg-muted"
+            >
+              <HandIcon />
+            </Button>
+          </CustomTooltip>
+          <CustomTooltip content="Add Text" hotkey="T">
+            <Button
+              aria-label="Add Text"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMode("text")}
+              aria-pressed={mode === "text"}
+              className="aria-pressed:bg-muted"
+            >
+              <BlockIcon type="text" />
+            </Button>
+          </CustomTooltip>
+          <CustomTooltip content="Add Image">
+            <Button
+              aria-label="Add Image"
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                if (imageInputRef.current) {
+                  imageInputRef.current.click();
+                }
+              }}
+              aria-pressed={mode === "image"}
+              className="aria-pressed:bg-muted"
+            >
+              <BlockIcon type="image" />
+            </Button>
+          </CustomTooltip>
+          <CustomTooltip content="Add Frame" hotkey="F">
+            <Button
+              aria-label="Add Frame"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMode("frame")}
+              aria-pressed={mode === "frame"}
+              className="aria-pressed:bg-muted"
+            >
+              <BlockIcon type="frame" />
+            </Button>
+          </CustomTooltip>
+          <CustomTooltip content="Add Arrow" hotkey="A">
+            <Button
+              aria-label="Add Arrow"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMode("arrow")}
+              aria-pressed={mode === "arrow"}
+              className="aria-pressed:bg-muted"
+            >
+              <BlockIcon type="arrow" />
+            </Button>
+          </CustomTooltip>
+          <CustomTooltip content="Draw" hotkey="D">
+            <Button
+              aria-label="Draw"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMode("draw")}
+              aria-pressed={mode === "draw"}
+              className="aria-pressed:bg-muted"
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+          </CustomTooltip>
+          <Separator orientation="vertical" className="h-7! my-auto hidden sm:block" />
+          <CustomTooltip content="Undo" hotkey="⌘Z">
+            <Button
+              aria-label="Undo"
+              variant="ghost"
+              size="icon"
+              onClick={handleUndo}
+              disabled={undoCount === 0}
+            >
+              <Undo />
+            </Button>
+          </CustomTooltip>
+          <CustomTooltip content="Redo" hotkey="⌘⇧Z">
+            <Button
+              aria-label="Redo"
+              variant="ghost"
+              size="icon"
+              onClick={handleRedo}
+              disabled={redoCount === 0}
+            >
+              <Redo />
+            </Button>
+          </CustomTooltip>
+          <Separator orientation="vertical" className="h-7! my-auto hidden sm:block" />
+          <DropdownMenu>
+            <CustomTooltip content="Export">
+              <DropdownMenuTrigger
+                render={
+                  <Button aria-label="Export" size="icon" variant="ghost">
+                    <Download className="h-4 w-4" />
+                  </Button>
+                }
+              />
+            </CustomTooltip>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem
+                onClick={() => {
+                  void downloadImage();
+                }}
+              >
+                <ImageDown className="mr-2 h-4 w-4" />
+                Export as image
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  void copyCanvasJson();
+                }}
+              >
+                <ClipboardCopy className="mr-2 h-4 w-4" />
+                Copy as JSON
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
+        {activityOpen && (
+          <form onSubmit={handleSubmit} className="p-2">
+            {showKeyNotice && (
+              <div className="mb-2 max-w-[360px] rounded-md border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                The assistant needs a Vercel AI Gateway key —{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => setShowApiKeyModal(true)}
+                >
+                  add yours
+                </button>{" "}
+                or set <code className="font-mono">AI_GATEWAY_API_KEY</code> on the server.
+              </div>
+            )}
+            <InputGroup className="min-h-11 rounded-xl border-transparent bg-muted/60 px-1 shadow-none">
+              <InputGroupTextarea
+                ref={promptRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={
+                  selectedCount
+                    ? "Describe changes to the selection..."
+                    : "Describe what you want to create..."
+                }
+                aria-label="Canvas prompt"
+                disabled={isLoading}
+                rows={1}
+                className="min-h-9 max-h-28 overflow-y-auto px-1 text-foreground"
+              />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-sm"
+                  aria-label="Set API key"
+                  onClick={() => setShowApiKeyModal(true)}
+                >
+                  <KeyIcon />
+                </InputGroupButton>
+                <InputGroupButton
+                  size="icon-sm"
+                  variant="default"
+                  type="submit"
+                  aria-label="Send prompt"
+                  disabled={!input.trim() || isLoading}
+                >
+                  {isLoading ? <Loader2 className="animate-spin" /> : <ArrowUp />}
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          </form>
+        )}
       </div>
       <input
         type="file"

@@ -1,4 +1,5 @@
 import { calculateDrawBounds } from "../utils/canvas-math";
+import Image from "next/image";
 import * as React from "react";
 import type Konva from "konva";
 import {
@@ -873,6 +874,40 @@ const backgroundFillProps = (
     ? parseLinearGradientFill(background, size.width, size.height)
     : { fill: background ?? "#ffffff" };
 
+const CanvasMark = ({
+  empty,
+  selecting,
+  dragging,
+}: {
+  empty: boolean;
+  selecting: boolean;
+  dragging: boolean;
+}) => {
+  const { stagePosition, zoom, size, mode } = useEditorStore((state) => state.canvas);
+  if (!empty || selecting || dragging || mode !== "select") {
+    return null;
+  }
+  return (
+    <div
+      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 select-none"
+      style={{
+        left: stagePosition.x + (size.width * zoom) / 2,
+        top: stagePosition.y + (size.height * zoom) / 2,
+      }}
+    >
+      <Image
+        src="/logo-3d.webp"
+        alt=""
+        unoptimized
+        width={384}
+        height={384}
+        style={{ width: Math.min(150, size.width * zoom * 0.28, size.height * zoom * 0.34) }}
+        className="h-auto drop-shadow-lg"
+      />
+    </div>
+  );
+};
+
 const EditorCanvas = () => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const stageRef = React.useRef<Konva.Stage | null>(null);
@@ -1180,6 +1215,21 @@ const EditorCanvas = () => {
     setDrawingPoints([]);
   }, [isDrawing]);
 
+  const fitCanvas = React.useCallback(
+    (width: number, height: number) => {
+      const { canvas } = editorStoreApi.getState();
+      const gutter = window.matchMedia("(min-width: 64rem)").matches ? 576 : 40;
+      const fit = Math.min(
+        1,
+        (width - gutter) / canvas.size.width,
+        (height - 120) / canvas.size.height,
+      );
+      setStageZoom(Math.max(0.1, fit));
+      editorStoreApi.getState().centerStage();
+    },
+    [setStageZoom],
+  );
+
   React.useEffect(() => {
     const observer = new ResizeObserver((entries) => {
       const [entry] = entries;
@@ -1188,6 +1238,7 @@ const EditorCanvas = () => {
       }
       const { width, height } = entry.contentRect;
       setCanvasContainerSize({ height, width });
+      fitCanvas(width, height);
     });
     const node = containerRef.current;
     if (node) {
@@ -1198,7 +1249,7 @@ const EditorCanvas = () => {
         observer.unobserve(node);
       }
     };
-  }, [setCanvasContainerSize]);
+  }, [setCanvasContainerSize, fitCanvas]);
 
   useTransformerSync(stageRef, transformerRef, blocks, selectedIds);
 
@@ -1792,8 +1843,8 @@ const EditorCanvas = () => {
   }, [applyZoom, zoom]);
 
   const resetZoom = React.useCallback(() => {
-    applyZoom(1, { x: containerSize.width / 2, y: containerSize.height / 2 });
-  }, [applyZoom, containerSize.height, containerSize.width]);
+    fitCanvas(containerSize.width, containerSize.height);
+  }, [fitCanvas, containerSize.height, containerSize.width]);
 
   const editingBlock = React.useMemo(() => {
     if (!editingText) {
@@ -1803,7 +1854,7 @@ const EditorCanvas = () => {
   }, [editingText]);
 
   return (
-    <div ref={containerRef} className="relative min-w-0 flex-1 overflow-hidden canvas-stage">
+    <div ref={containerRef} className="relative min-w-0 flex-1 mb-32">
       <Stage
         ref={handleStageRef}
         width={containerSize.width}
@@ -2091,6 +2142,7 @@ const EditorCanvas = () => {
         />
       ) : null}
 
+      <CanvasMark empty={blocks.length === 0} selecting={isSelecting} dragging={isStageDragging} />
       <ZoomHandler zoomIn={zoomIn} zoomOut={zoomOut} resetZoom={resetZoom} />
     </div>
   );
