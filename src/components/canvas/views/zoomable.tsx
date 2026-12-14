@@ -12,7 +12,7 @@ const ZoomHandler = ({
   zoomOut: () => void;
   resetZoom: () => void;
 }) => (
-  <div className="absolute bottom-4 right-4 bg-background">
+  <div className="absolute top-4 right-4 lg:left-1/2 lg:right-auto lg:-translate-x-1/2">
     <ButtonGroup>
       <CustomTooltip content="Zoom Out">
         <Button variant="outline" size="icon" onClick={zoomOut}>
@@ -24,9 +24,9 @@ const ZoomHandler = ({
           <PlusIcon />
         </Button>
       </CustomTooltip>
-      <CustomTooltip content="Reset Zoom">
+      <CustomTooltip content="Fit canvas">
         <Button variant="outline" onClick={resetZoom}>
-          Reset
+          Fit
         </Button>
       </CustomTooltip>
     </ButtonGroup>

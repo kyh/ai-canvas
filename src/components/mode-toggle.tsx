@@ -9,11 +9,12 @@ export const ModeToggle = () => {
   return (
     <Button
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      variant="outline"
-      size="icon"
-      className="size-10"
+      variant="ghost"
+      size="icon-sm"
+      aria-label="Toggle theme"
     >
-      {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+      <Sun className="hidden dark:block" />
+      <Moon className="dark:hidden" />
     </Button>
   );
 };

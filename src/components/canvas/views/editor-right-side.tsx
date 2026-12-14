@@ -29,7 +29,7 @@ const EditorRightSide = ({
   return (
     <div
       className={cn(
-        "fixed right-3 top-3 bottom-3 z-20 hidden md:flex w-64 flex-col border border-border bg-background/95 backdrop-blur shadow-xl rounded-2xl overflow-hidden",
+        "fixed right-3 top-3 z-20 hidden lg:flex max-h-[calc(100dvh-10rem)] w-64 flex-col border bg-background shadow-sm rounded-2xl overflow-hidden",
         className,
       )}
     >

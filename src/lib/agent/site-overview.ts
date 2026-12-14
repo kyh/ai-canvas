@@ -11,8 +11,8 @@ import type { ProseListItem } from "./site-pages";
 export const siteSummary = `${siteConfig.name} is an open-source Next.js template for building an AI design canvas — an infinite canvas where an agent generates and edits text, shapes, images, and live HTML from plain-language prompts.`;
 
 export const siteIntroParagraphs: string[] = [
-  `${siteConfig.name} is a forkable starting point for your own Canva, Figma, or tldraw alternative with AI built in. The homepage is the live editor: describe what you want in the prompt bar and the agent places text blocks, frames, AI-generated images, or interactive HTML directly on the canvas, where you keep editing them by hand.`,
-  "The editor supports zoom, pan, multi-select, layers, transform handles, and keyboard shortcuts, with per-block controls for fonts, colors, borders, shadows, opacity, radius, and rotation. Every agent request carries a snapshot of the canvas or the current selection plus a structured summary of its blocks, so the model edits what you are looking at.",
+  `${siteConfig.name} is a forkable starting point for your own Canva, Figma, or tldraw alternative with AI built in. The editor opens directly on a blank canvas. Use the bottom action bar to describe a design and watch each tool run. The agent places text blocks, frames, AI-generated images, or interactive HTML directly on the canvas, where you keep editing them by hand.`,
+  "The editor supports zoom, pan, multi-select, layers, transform handles, and keyboard shortcuts, with per-block controls for fonts, colors, borders, shadows, opacity, radius, and rotation. Requests carry a snapshot of the canvas or the current selection plus a structured summary of its blocks, so the model edits what you are looking at.",
   `It runs one eve agent (Vercel's agent framework) on AI SDK 7 through the Vercel AI Gateway, with no database and no login. Visitors bring their own AI Gateway key, stored in the browser. The code is MIT licensed at ${siteConfig.repository}.`,
 ];
 

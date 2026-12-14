@@ -1,5 +1,6 @@
 import * as React from "react";
 import {
+  ChevronDown,
   MoreHorizontal,
   EyeOff,
   Eye,
@@ -31,6 +32,8 @@ import { useShallow } from "zustand/react/shallow";
 import { useOrderedBlocks } from "../hooks/use-ordered-blocks";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import Image from "next/image";
+import { demoTemplate1 } from "@/data/template-1";
 
 const GitHubLogoIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -219,6 +222,7 @@ const BlockItem = ({
 };
 
 const EditorLeftSide = () => {
+  const [expanded, setExpanded] = React.useState(false);
   const [showApiKeyDialog, setShowApiKeyDialog] = React.useState(false);
   const blocks = useOrderedBlocks();
   const [selectedIds, setSelectedIds] = useEditorStore(
@@ -259,9 +263,47 @@ const EditorLeftSide = () => {
   );
 
   return (
-    <div className="editor-left-side fixed left-3 top-3 bottom-3 z-20 hidden md:flex w-64 flex-col border border-border bg-background/95 backdrop-blur shadow-xl rounded-2xl overflow-hidden">
-      <p className="p-4 pb-3 text-sm font-semibold">Layers</p>
-      <ScrollArea className="flex-1">
+    <div
+      className={cn(
+        expanded && "w-56",
+        "editor-left-side fixed left-3 top-3 z-20 flex max-h-[calc(100dvh-10rem)] flex-col overflow-hidden rounded-2xl border bg-background shadow-sm lg:w-56",
+      )}
+    >
+      <div className="flex items-center gap-2 px-3 py-2.5 text-sm font-semibold">
+        <Image src="/favicon/favicon.svg" width={24} height={24} alt="" unoptimized />
+        AI Canvas
+        <Button
+          className="ml-auto lg:hidden"
+          variant="ghost"
+          size="icon-xs"
+          aria-expanded={expanded}
+          aria-label="Layers and settings"
+          onClick={() => setExpanded(!expanded)}
+        >
+          <ChevronDown className={cn(expanded && "rotate-180")} />
+        </Button>
+      </div>
+      <p
+        className={cn(
+          "border-t px-4 pt-4 pb-2 text-sm font-medium lg:block",
+          !expanded && "hidden",
+        )}
+      >
+        Layers
+      </p>
+      <ScrollArea className={cn("min-h-0 px-2 pb-2 lg:block", !expanded && "hidden")}>
+        {blocks.length === 0 && (
+          <div className="px-2 pb-2 text-xs text-muted-foreground">
+            <p className="mb-3">No layers yet</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => useEditorStore.getState().loadTemplate(demoTemplate1)}
+            >
+              Open demo
+            </Button>
+          </div>
+        )}
         {blocks.map((block) => (
           <BlockItem
             key={block.id}
@@ -280,11 +322,16 @@ const EditorLeftSide = () => {
           />
         ))}
       </ScrollArea>
-      <div className="border-t border-border p-2 flex items-center justify-between gap-2">
+      <div
+        className={cn(
+          "border-t p-2 items-center justify-between gap-2 lg:flex",
+          expanded ? "flex" : "hidden",
+        )}
+      >
         <div>
           <Button
-            variant="outline"
-            size="icon"
+            variant="ghost"
+            size="icon-sm"
             nativeButton={false}
             render={
               <Link href="https://github.com/kyh/ai-canvas">
@@ -297,9 +344,9 @@ const EditorLeftSide = () => {
         <div className="flex items-center gap-2">
           <ModeToggle />
           <Button
-            variant="outline"
-            size="icon"
-            className="size-10"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="API key settings"
             onClick={() => setShowApiKeyDialog(true)}
           >
             <SettingsIcon className="size-5" />
