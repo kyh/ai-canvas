@@ -259,7 +259,7 @@ const EditorLeftSide = () => {
   );
 
   return (
-    <div className="editor-left-side fixed left-3 top-3 bottom-3 z-20 hidden md:flex w-64 flex-col border border-border/50 bg-background/95 backdrop-blur shadow-xl rounded-[1.25rem] overflow-hidden">
+    <div className="editor-left-side fixed left-3 top-3 bottom-3 z-20 hidden md:flex w-64 flex-col border border-border bg-background/95 backdrop-blur shadow-xl rounded-2xl overflow-hidden">
       <p className="p-4 pb-3 text-sm font-semibold">Layers</p>
       <ScrollArea className="flex-1">
         {blocks.map((block) => (

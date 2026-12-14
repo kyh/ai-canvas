@@ -13,24 +13,19 @@ const MODEL_ID = "openai/gpt-5.1-instant";
  * BYO-key: when the channel verifier (agent/channels/eve.ts) admitted a
  * bearer token, the dynamic model resolver builds a per-session gateway
  * model with the caller's own AI Gateway key. Otherwise the bare model id
- * routes through the server's AI_GATEWAY_API_KEY (or Vercel OIDC). The
- * resolver MUST hang off `step.started`: session/turn-scoped
- * selections have to be serializable, and only step-scoped selections may
- * return a live provider instance.
+ * routes through the server's AI_GATEWAY_API_KEY (or Vercel OIDC).
  */
 export default defineAgent({
-  model: defineDynamic({
-    events: {
-      "step.started": (_event, ctx) => {
-        const auth = ctx.session.auth.current ?? ctx.session.auth.initiator;
-        const gatewayApiKey = parseGatewayApiKey(auth?.attributes["gatewayApiKey"]);
-        if (gatewayApiKey === null) {
-          // fall back to the server-credentialed model
-          return MODEL_ID;
-        }
-        return createGateway({ apiKey: gatewayApiKey })(MODEL_ID);
-      },
-    },
+  model: defineDynamic((ctx) => {
+    // Keep the dynamic resolver usable when the build cannot fetch the gateway catalog.
+    const modelContextWindowTokens = 128_000;
+    const auth = ctx.session.auth.current ?? ctx.session.auth.initiator;
+    const gatewayApiKey = parseGatewayApiKey(auth?.attributes["gatewayApiKey"]);
+    if (gatewayApiKey === null) {
+      // fall back to the server-credentialed model
+      return { model: MODEL_ID, modelContextWindowTokens };
+    }
+    return { model: createGateway({ apiKey: gatewayApiKey })(MODEL_ID), modelContextWindowTokens };
   }),
   // eve 0.27 removed `limits.maxSubagentDepth`: the built-in `agent` tool is
   // root-only, so a delegated child session can no longer delegate again.

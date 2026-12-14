@@ -1,3 +1,5 @@
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/next";
@@ -76,7 +78,7 @@ export const metadata: Metadata = {
 
 const RootLayout = ({ children }: { children: ReactNode }) => (
   <html lang="en" suppressHydrationWarning>
-    <body>
+    <body className={`${GeistSans.variable} ${GeistMono.variable}`}>
       {children}
       <Toaster />
       <Analytics />

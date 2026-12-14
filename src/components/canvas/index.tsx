@@ -13,6 +13,7 @@ interface CanvasProps {
 }
 
 const Canvas = ({ template }: CanvasProps) => {
+  const [inspector, setInspector] = React.useState<HTMLDivElement | null>(null);
   React.useLayoutEffect(() => {
     initializeEditorStore(template);
   }, [template]);
@@ -22,9 +23,9 @@ const Canvas = ({ template }: CanvasProps) => {
       <div className="flex h-screen">
         <EditorLeftSide />
         <EditorCanvas />
-        <EditorRightSide />
+        <EditorRightSide mount={setInspector} />
       </div>
-      <EditorBottomToolbar />
+      <EditorBottomToolbar inspector={inspector} />
     </div>
   );
 };

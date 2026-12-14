@@ -162,8 +162,10 @@ const calculateVisibleNodesBounds = (
   padding: number = EXPORT_PADDING,
 ): Bounds | null => {
   const selectedNodes = selectedIds
+    .values()
     .map((id) => stage.findOne(`#${blockNodeId(id)}`))
-    .filter((node): node is Konva.Node => node !== undefined && node.visible());
+    .filter((node): node is Konva.Node => node !== undefined && node.visible())
+    .toArray();
 
   if (selectedNodes.length === 0) {
     return null;

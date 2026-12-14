@@ -426,7 +426,8 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       }
       const snapshot = createSnapshot(state);
       const nextOrder = [...state.blockOrder];
-      [nextOrder[index], nextOrder[index - 1]] = [nextOrder[index - 1], nextOrder[index]];
+      nextOrder.splice(index, 1);
+      nextOrder.splice(index - 1, 0, id);
       return {
         ...state,
         blockOrder: nextOrder,
@@ -446,7 +447,8 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       }
       const snapshot = createSnapshot(state);
       const nextOrder = [...state.blockOrder];
-      [nextOrder[index], nextOrder[index + 1]] = [nextOrder[index + 1], nextOrder[index]];
+      nextOrder.splice(index, 1);
+      nextOrder.splice(index + 1, 0, id);
       return {
         ...state,
         blockOrder: nextOrder,
@@ -661,7 +663,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         blocksById: nextBlocksById,
         canvas: {
           ...state.canvas,
-          background: snapshot.background ?? state.canvas.background,
+          background: snapshot.background,
           hasCentered: false,
           size: snapshot.size,
         },
@@ -704,7 +706,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         blocksById: nextBlocksById,
         canvas: {
           ...state.canvas,
-          background: snapshot.background ?? state.canvas.background,
+          background: snapshot.background,
           hasCentered: false,
           size: snapshot.size,
         },
@@ -897,6 +899,19 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         ...state.canvas,
         containerSize: size,
       };
+      if (state.canvas.hasCentered && current.width > 0 && current.height > 0) {
+        const { stagePosition } = state.canvas;
+        return {
+          ...state,
+          canvas: {
+            ...nextCanvas,
+            stagePosition: {
+              x: stagePosition.x + (size.width - current.width) / 2,
+              y: stagePosition.y + (size.height - current.height) / 2,
+            },
+          },
+        };
+      }
       if (state.canvas.hasCentered) {
         return {
           ...state,

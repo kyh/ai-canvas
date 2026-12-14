@@ -1,3 +1,4 @@
+import { calculateDrawBounds } from "../utils/canvas-math";
 import * as React from "react";
 import type Konva from "konva";
 import {
@@ -195,30 +196,6 @@ const blockIntersectsRect = (block: IEditorBlocks, rect: SelectionRect) => {
   const ry2 = rect.y + rect.height;
 
   return !(bx2 < rx1 || bx1 > rx2 || by2 < ry1 || by1 > ry2);
-};
-
-const calculateDrawBounds = (points: number[]) => {
-  const xs: number[] = [];
-  const ys: number[] = [];
-
-  for (let i = 0; i < points.length; i += 2) {
-    xs.push(points[i]);
-    ys.push(points[i + 1]);
-  }
-
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-
-  return {
-    height: Math.max(1, maxY - minY),
-    maxX,
-    maxY,
-    minX,
-    minY,
-    width: Math.max(1, maxX - minX),
-  } as const;
 };
 
 const FrameNode = ({
@@ -1826,7 +1803,7 @@ const EditorCanvas = () => {
   }, [editingText]);
 
   return (
-    <div ref={containerRef} className="relative flex-1 canvas-stage">
+    <div ref={containerRef} className="relative min-w-0 flex-1 overflow-hidden canvas-stage">
       <Stage
         ref={handleStageRef}
         width={containerSize.width}

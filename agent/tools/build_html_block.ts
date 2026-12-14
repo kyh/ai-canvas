@@ -72,8 +72,7 @@ export default defineTool({
   },
   inputSchema: buildHtmlBlockInputSchema,
   outputSchema: generatedBlockPayloadSchema,
-  // The client swaps its loading placeholder for the full block from
-  // `action.result`; the model only needs a short ack with the id.
+  // The editor receives the complete layer. Acknowledge only its id and label.
   toModelOutput: (output) => ({
     type: "text",
     value: `Successfully built HTML block "${output.block.label}" with ID ${output.block.id}.`,

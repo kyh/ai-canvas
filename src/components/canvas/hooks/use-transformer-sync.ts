@@ -18,9 +18,11 @@ export const useTransformerSync = (
     // Resolve through `blocks` so the transformer re-attaches after react-konva
     // has (re)mounted the nodes, and never holds one whose block is gone.
     const nodes = blocks
+      .values()
       .filter((block) => selectedIds.includes(block.id))
       .map((block) => stage.findOne(`#${blockNodeId(block.id)}`))
-      .filter((node): node is Konva.Node => Boolean(node));
+      .filter((node): node is Konva.Node => Boolean(node))
+      .toArray();
     transformer.nodes(nodes);
     transformer.getLayer()?.batchDraw();
   }, [blocks, selectedIds, stageRef, transformerRef]);
